@@ -1041,9 +1041,10 @@ function snowState(){
  const dec=(sn?.decizii||[]).slice().sort((a,b)=>(Date.parse(b.ts)||0)-(Date.parse(a.ts)||0));
  const inForce=dec.filter(x=>x.in_vigoare===true&&!(Date.parse(x.pana_la)<NOW()));
  const live=!!sn?.interventie,inSeason=NOW()>=start&&NOW()<=end;
- return{sn,dec,inForce,live,inSeason,start,end,before:NOW()<start}}
+ const recentDec=dec.find(x=>NOW()-(Date.parse(x.ts)||0)<72*36e5)||null;
+ return{sn,dec,inForce,live,inSeason,start,end,before:NOW()<start,recentDec}}
 function snowLine(){const st=snowState(),n=snowPosts(7).length;
- const a=st.live?"Intervenție în desfășurare":st.inForce.length?SN_KIND[st.inForce[0].tip]?.[0]||"Decizie în vigoare":st.before?`Sezonul începe ${new Date(st.start).toLocaleDateString("ro-RO",{day:"numeric",month:"long"})}`:st.inSeason?"Nicio intervenție acum":"În afara sezonului";
+ const a=st.live?"Intervenție în desfășurare":st.inForce.length?SN_KIND[st.inForce[0].tip]?.[0]||"Decizie în vigoare":st.recentDec?(SN_KIND[st.recentDec.tip]?.[0]||"Ultima decizie")+" · "+snDate(st.recentDec.ts):st.before?`Sezonul începe ${new Date(st.start).toLocaleDateString("ro-RO",{day:"numeric",month:"long"})}`:st.inSeason?"Nicio intervenție acum":"În afara sezonului";
  return`${a} · ${n} postări în 7 zile`}
 function snowBanner(){const st=snowState();if(!st.live&&!st.inForce.length)return"";const d=st.inForce[0]||st.dec[0];const[k,c]=SN_KIND[d?.tip]||["Intervenție în desfășurare","--urgent"];
  return`<button class="glass zcard" data-tab="zapada" style="border:2px solid var(${c})"><span class="ico" style="--c:var(${c})">${svg(THEMES.snow.p)}</span><span style="min-width:0"><b>Zăpadă: ${esc(k)}${d?.nivel?" · "+esc(d.nivel):""}</b><small>${d?"Decizia nr. "+esc(d.nr)+" · "+esc(snDate(d.ts)):"Comandamentul de deszăpezire lucrează acum"}</small></span>${svg(I.chev,"chev")}</button>`}
@@ -1060,6 +1061,7 @@ function scrZapada(){
  const L=snowPosts(per),people=L.filter(p=>p.theme==="snow"||(COMPLAINT.includes(p.theme)&&!isSite(p)&&p.srcType!=="pagina")),off=L.filter(p=>!people.includes(p));
  const big=st.live?["Intervenție în desfășurare","Comandamentul de deszăpezire lucrează acum. Utilajele intră pe străzi în ordinea urgențelor.","--urgent"]
   :st.inForce.length?[SN_KIND[st.inForce[0].tip]?.[0]||"Decizie în vigoare","Decizia nr. "+(st.inForce[0].nr??"")+" a Comandamentului este în vigoare.","--warn"]
+  :st.recentDec?[SN_KIND[st.recentDec.tip]?.[0]||"Ultima decizie",`Ultima decizie a Comandamentului: nr. ${st.recentDec.nr??""}, ${snDate(st.recentDec.ts)}. În ultimele 3 zile au fost ${st.dec.filter(x=>NOW()-(Date.parse(x.ts)||0)<72*36e5).length} decizii; le vezi mai jos.`,st.recentDec.tip==="incetare"?"--good":"--warn"]
   :st.before?["Încă nu e sezonul",`Programul de iarnă începe pe ${new Date(st.start).toLocaleDateString("ro-RO",{day:"numeric",month:"long"})} și ține până pe ${new Date(st.end).toLocaleDateString("ro-RO",{day:"numeric",month:"long"})}.`,"--muted"]
   :st.inSeason?["Nicio intervenție acum","Nu ninge sau Comandamentul nu a activat nicio urgență. Când se decide o alarmare, apare aici la următoarea verificare (din 30 în 30 de minute).","--good"]
   :["În afara sezonului","Sezonul de iarnă s-a încheiat.","--muted"];
